@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>kintone連携CRMデモ｜商談メモからAIが次のアクションを提案</title>
+<meta name="description" content="kintoneの顧客・商談データを独自のCRM画面から操作し、商談メモをもとにAIが次のアクションを提案してkintoneへ書き戻すデモ開発の紹介です。">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Noto Sans JP', sans-serif;
+  background: #f8fafc;
+  color: #1a1a2e;
+  line-height: 1.8;
+}
+
+.hero {
+  background: linear-gradient(135deg, #0f2847 0%, #1e4080 55%, #2563a8 100%);
+  padding: 80px 24px 110px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  top: -80px; right: -80px;
+  width: 400px; height: 400px;
+  background: radial-gradient(circle, rgba(255,255,255,0.12), transparent 70%);
+  border-radius: 50%;
+}
+.hero::after {
+  content: '';
+  position: absolute;
+  bottom: -2px; left: 0; right: 0;
+  height: 60px;
+  background: #f8fafc;
+  clip-path: ellipse(55% 100% at 50% 100%);
+}
+.hero-inner { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; }
+.hero-tag {
+  display: inline-block;
+  background: rgba(255,255,255,0.2);
+  backdrop-filter: blur(10px);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 16px;
+  border-radius: 20px;
+  border: 1px solid rgba(255,255,255,0.35);
+  margin-bottom: 20px;
+  letter-spacing: 0.05em;
+}
+.hero h1 {
+  font-size: clamp(22px, 3.5vw, 40px);
+  font-weight: 900;
+  color: #fff;
+  line-height: 1.35;
+  margin-bottom: 16px;
+  text-shadow: 0 2px 20px rgba(0,0,0,0.15);
+}
+.hero h1 em { font-style: normal; color: #fcd34d; }
+.hero-sub {
+  font-size: clamp(14px, 1.8vw, 17px);
+  color: rgba(255,255,255,0.88);
+  line-height: 1.9;
+  margin-bottom: 32px;
+}
+.hero-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.hero-badge {
+  background: rgba(255,255,255,0.15);
+  border: 1px solid rgba(255,255,255,0.3);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 16px;
+  border-radius: 20px;
+}
+
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 60px 20px 80px;
+}
+
+.card {
+  background: #fff;
+  border-radius: 24px;
+  padding: 40px 48px;
+  margin-bottom: 32px;
+  box-shadow: 0 8px 40px rgba(37,99,168,0.08);
+  border: 1px solid rgba(59,130,246,0.12);
+}
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid transparent;
+  border-image: linear-gradient(90deg, #2563a8, #3b82f6) 1;
+}
+.card-badge {
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(135deg, #2563a8, #3b82f6);
+  padding: 4px 14px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+.card h2 { font-size: clamp(18px, 2vw, 22px); font-weight: 700; color: #1a1a2e; }
+
+p { font-size: 15px; color: #374151; margin-bottom: 14px; line-height: 1.9; }
+strong { color: #2563a8; font-weight: 700; }
+
+.pain-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+.pain-item {
+  background: linear-gradient(135deg, #fff5f5, #fce7f3);
+  border: 1px solid rgba(239,68,68,0.15);
+  border-radius: 16px;
+  padding: 20px;
+  text-align: center;
+}
+.pain-icon { font-size: 28px; margin-bottom: 8px; }
+.pain-text { font-size: 13px; font-weight: 600; color: #374151; }
+
+.solution-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+.solution-item {
+  background: linear-gradient(135deg, #f8fafc, #eef2ff);
+  border: 1px solid rgba(59,130,246,0.2);
+  border-radius: 16px;
+  padding: 20px;
+}
+.solution-item h4 { font-size: 14px; font-weight: 700; color: #2563a8; margin-bottom: 6px; }
+.solution-item p { font-size: 13px; color: #374151; margin: 0; }
+
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+.feature-item {
+  background: #f8fafc;
+  border-radius: 16px;
+  padding: 22px;
+  border: 1px solid rgba(59,130,246,0.15);
+  text-align: center;
+}
+.feature-icon { font-size: 30px; margin-bottom: 10px; }
+.feature-title { font-size: 14px; font-weight: 700; color: #2563a8; margin-bottom: 6px; }
+.feature-desc { font-size: 12px; color: #6b7280; line-height: 1.6; }
+
+.arch-flow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 20px 0;
+}
+.arch-node {
+  background: linear-gradient(135deg, #f8fafc, #eef2ff);
+  border: 1px solid rgba(59,130,246,0.3);
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #2563a8;
+  text-align: center;
+  white-space: nowrap;
+}
+.arch-arrow { color: #3b82f6; font-size: 18px; font-weight: 700; }
+
+.tech-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+.tech-tag {
+  background: linear-gradient(135deg, rgba(37,99,168,0.08), rgba(59,130,246,0.08));
+  border: 1px solid rgba(59,130,246,0.3);
+  color: #2563a8;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 16px;
+  border-radius: 20px;
+}
+
+.phase-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+.phase-item {
+  background: #f8fafc;
+  border: 1px solid rgba(59,130,246,0.2);
+  border-radius: 14px;
+  padding: 18px 14px;
+}
+.phase-num { font-size: 11px; font-weight: 700; color: #3b82f6; letter-spacing: 0.06em; margin-bottom: 6px; }
+.phase-title { font-size: 13px; font-weight: 700; color: #1e3a5f; margin-bottom: 4px; }
+.phase-desc { font-size: 12px; color: #6b7280; line-height: 1.5; }
+
+/* サンプルギャラリー */
+.sample-section-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #1e3a5f;
+  margin: 28px 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid rgba(59,130,246,0.2);
+}
+.sample-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 20px;
+  margin-bottom: 32px;
+}
+.sample-card {
+  border: 1px solid rgba(59,130,246,0.18);
+  border-radius: 16px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 4px 20px rgba(37,99,168,0.08);
+}
+.sample-card img {
+  width: 100%;
+  display: block;
+  border-bottom: 1px solid rgba(59,130,246,0.1);
+  cursor: zoom-in;
+  transition: opacity 0.15s;
+}
+.sample-card img:hover { opacity: 0.88; }
+
+/* ライトボックス */
+#lightbox {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.88);
+  z-index: 9999;
+  align-items: center;
+  justify-content: center;
+  cursor: zoom-out;
+  padding: 24px;
+}
+#lightbox.open { display: flex; }
+#lightbox img {
+  max-width: 94vw;
+  max-height: 90vh;
+  border-radius: 10px;
+  box-shadow: 0 20px 80px rgba(0,0,0,0.6);
+  cursor: default;
+}
+#lightbox-close {
+  position: fixed;
+  top: 16px; right: 20px;
+  color: #fff;
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.7;
+}
+#lightbox-close:hover { opacity: 1; }
+.sample-label {
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #2563a8;
+  background: #f8fafc;
+}
+
+.cta-card {
+  background: linear-gradient(135deg, #0f2847, #1e4080);
+  border-radius: 24px;
+  padding: 48px 40px;
+  text-align: center;
+  color: #fff;
+  margin-bottom: 32px;
+}
+.cta-card h2 { font-size: 22px; font-weight: 900; margin-bottom: 12px; color: #fff; }
+.cta-card p { color: rgba(255,255,255,0.85); margin-bottom: 28px; }
+.cta-btns { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+.cta-btn {
+  display: inline-block;
+  background: #fff;
+  color: #2563a8;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 14px 32px;
+  border-radius: 12px;
+  text-decoration: none;
+}
+.cta-btn.outline {
+  background: rgba(255,255,255,0.15);
+  color: #fff;
+  border: 1px solid rgba(255,255,255,0.4);
+}
+
+.back-link {
+  text-align: center;
+  margin-top: 24px;
+}
+.back-link a {
+  color: #2563a8;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .container { padding: 32px 16px 60px; }
+  .card { padding: 24px 16px; }
+  .hero { padding: 48px 16px 80px; }
+  .pain-grid, .solution-grid, .feature-grid, .phase-grid { grid-template-columns: 1fr; }
+  .sample-grid { grid-template-columns: 1fr; }
+  .cta-btns { flex-direction: column; align-items: center; }
+}
+</style>
+<style>
+.method-table-wrap { overflow-x: auto; margin-top: 20px; }
+.method-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  min-width: 480px;
+}
+.method-table th {
+  background: linear-gradient(135deg, #2563a8, #3b82f6);
+  color: #fff;
+  font-weight: 700;
+  text-align: left;
+  padding: 10px 14px;
+  white-space: nowrap;
+}
+.method-table td {
+  border-bottom: 1px solid rgba(59,130,246,0.15);
+  padding: 10px 14px;
+  color: #374151;
+  vertical-align: top;
+}
+.method-table tr:nth-child(even) td { background: #f8fafc; }
+
+.policy-list { counter-reset: policy; margin-top: 20px; display: grid; gap: 10px; }
+.policy-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  background: #f8fafc;
+  border: 1px solid rgba(59,130,246,0.18);
+  border-radius: 14px;
+  padding: 16px 18px;
+}
+.policy-rank {
+  flex-shrink: 0;
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #2563a8, #3b82f6);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.policy-body h4 { font-size: 14px; font-weight: 700; color: #2563a8; margin-bottom: 4px; }
+.policy-body p { font-size: 13px; color: #374151; margin: 0; }
+
+.screen-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  margin-top: 20px;
+}
+.screen-item {
+  background: #f8fafc;
+  border: 1px solid rgba(59,130,246,0.18);
+  border-radius: 14px;
+  padding: 16px 18px;
+}
+.screen-no { font-size: 11px; font-weight: 700; color: #3b82f6; letter-spacing: 0.06em; margin-bottom: 4px; }
+.screen-name { font-size: 14px; font-weight: 700; color: #1e3a5f; margin-bottom: 4px; }
+.screen-desc { font-size: 12px; color: #6b7280; line-height: 1.6; }
+
+.note-box {
+  background: linear-gradient(135deg, #fffbeb, #fef3c7);
+  border: 1px solid rgba(217,119,6,0.25);
+  border-radius: 14px;
+  padding: 16px 20px;
+  margin-top: 20px;
+}
+.note-box p { font-size: 13px; color: #78350f; margin: 0; }
+
+.trademark-note {
+  max-width: 900px;
+  margin: 8px auto 0;
+  padding: 0 4px;
+}
+.trademark-note p {
+  font-size: 11px;
+  color: #9ca3af;
+  line-height: 1.8;
+  margin-bottom: 6px;
+}
+
+@media (max-width: 640px) {
+  .screen-grid, .policy-list { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-tag">🆕 デモ開発 / CRM × AI</div>
+    <h1>kintone連携CRM<br>商談メモから<em>AIが次の一手を提案</em></h1>
+    <p class="hero-sub">
+      顧客・商談データはkintoneに置いたまま<br>
+      専用の画面で操作し、AIの提案もkintoneに書き戻します
+    </p>
+    <div class="hero-badges">
+      <span class="hero-badge">🔗 kintone REST API 連携</span>
+      <span class="hero-badge">🤖 Claude Code CLI</span>
+      <span class="hero-badge">🟢 Node.js / Express</span>
+      <span class="hero-badge">🧪 お試し環境で動作確認済み</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-badge">背景</span>
+      <h2>商談メモは残るが、次の行動は人の記憶頼み</h2>
+    </div>
+    <p>CRMに商談メモを書いても、<strong>次に何をするかは担当者が自分で考える</strong>必要があります。ノーコードで作ったアプリにAIをどう組み込めるかを、動く形で確かめるためのデモです。</p>
+    <div class="pain-grid">
+      <div class="pain-item">
+        <div class="pain-icon">📝</div>
+        <div class="pain-text">メモを書いて終わりになりがち</div>
+      </div>
+      <div class="pain-item">
+        <div class="pain-icon">🧠</div>
+        <div class="pain-text">次の行動が担当者の経験に左右される</div>
+      </div>
+      <div class="pain-item">
+        <div class="pain-icon">🔁</div>
+        <div class="pain-text">AIに相談するには別の画面へ貼り直しが必要</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-badge">できること</span>
+      <h2>CRMの基本操作 ＋ AIの次アクション提案</h2>
+    </div>
+    <div class="solution-grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+      <div class="solution-item">
+        <h4>🏢 顧客管理</h4>
+        <p>顧客の一覧・登録・編集。会社名・担当者・連絡先・ステータスを扱います。</p>
+      </div>
+      <div class="solution-item">
+        <h4>💼 商談管理</h4>
+        <p>顧客に紐づく商談の一覧・登録・編集。金額・フェーズ・商談メモを記録します。</p>
+      </div>
+      <div class="solution-item">
+        <h4>🤖 AI次アクション提案</h4>
+        <p>商談メモを保存すると、AIが具体的な行動を3つ以内で提案します。</p>
+      </div>
+      <div class="solution-item">
+        <h4>↩️ kintoneへの書き戻し</h4>
+        <p>提案は商談レコードに保存されるので、kintone側の画面からも確認できます。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-badge">仕組み</span>
+      <h2>kintoneをデータの正本にする</h2>
+    </div>
+    <div class="arch-flow">
+      <div class="arch-node">ブラウザ（CRM画面）</div><div class="arch-arrow">⇄</div>
+      <div class="arch-node">Node.js サーバー</div><div class="arch-arrow">⇄</div>
+      <div class="arch-node">kintone（顧客・商談アプリ）</div>
+    </div>
+    <div class="arch-flow">
+      <div class="arch-node">Node.js サーバー</div><div class="arch-arrow">→</div>
+      <div class="arch-node">Claude Code CLI（提案の生成）</div>
+    </div>
+    <p>本アプリ側にはデータベースを持たず、レコードの取得・作成・更新はすべてkintone REST APIで行います。AIは<strong>APIの従量課金を使わず</strong>、Claude Code CLIを呼び出しています。</p>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-badge">画面</span>
+      <h2>デモの画面</h2>
+    </div>
+    <p>画像をクリックすると拡大表示されます。</p>
+    <div class="sample-grid" style="align-items:start">
+      <div class="sample-card">
+        <img src="kintone-crm-list.png" alt="顧客一覧と新規顧客登録の画面">
+        <div class="sample-label">① 顧客一覧 — 一覧と新規登録</div>
+      </div>
+      <div class="sample-card">
+        <img src="kintone-crm-customer.png" alt="顧客詳細の画面。顧客情報の編集、商談一覧、新規商談登録">
+        <div class="sample-label">② 顧客詳細 — 編集と商談一覧</div>
+      </div>
+      <div class="sample-card">
+        <img src="kintone-crm-deal.png" alt="商談詳細の画面。商談メモとAIの次アクション提案">
+        <div class="sample-label">③ 商談詳細 — メモとAIの提案</div>
+      </div>
+    </div>
+    <div class="note-box">
+      <p>※ 画面内の企業名・担当者名・金額・商談内容・提案文はすべて掲載用の架空サンプルです。</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-badge">安全面の配慮</span>
+      <h2>デモでも押さえたこと</h2>
+    </div>
+    <div class="solution-grid">
+      <div class="solution-item">
+        <h4>🔑 APIトークンの分離</h4>
+        <p>トークンはプロジェクトの外に置き、サーバー側だけで使います。ブラウザには渡しません。</p>
+      </div>
+      <div class="solution-item">
+        <h4>🛡️ 入力値の無害化</h4>
+        <p>画面表示のエスケープ（XSS対策）と、kintoneの検索条件に入る値のエスケープを実装しています。</p>
+      </div>
+      <div class="solution-item">
+        <h4>🧯 AIが失敗しても止まらない</h4>
+        <p>提案の生成に失敗した場合も、CRMの操作はそのまま使えます。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-badge">実装の知見</span>
+      <h2>kintone連携でつまずいた点</h2>
+    </div>
+    <div class="method-table-wrap">
+      <table class="method-table">
+        <thead><tr><th>つまずいた点</th><th>対応</th></tr></thead>
+        <tbody>
+          <tr><td>新規アプリに自動で付くシステム項目「ステータス」が、業務用の項目とフィールドコードで衝突する</td><td>業務用は表示名「ステータス」・フィールドコード「顧客ステータス」にした</td></tr>
+          <tr><td>GETリクエストにContent-Typeヘッダーを付けると400エラーになる</td><td>参照系と更新系でヘッダーを分けた</td></tr>
+          <tr><td>APIトークンはアプリごとに発行する</td><td>顧客アプリと商談アプリで別々のトークンを使う構成にした</td></tr>
+          <tr><td>画面でラベルを変えても、フィールドコードは追従しない</td><td>連携の指定はフィールドコードを基準にした</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note-box">
+      <p>※ 本デモはお試し環境で顧客・商談の登録／取得／更新とAI提案の書き戻しを確認したものです。ログイン機能や権限管理は含みません。本番利用には別途設計が必要です。</p>
+    </div>
+  </div>
+
+  <div class="cta-card">
+    <h2>今お使いのkintoneに、AIを足すところから</h2>
+    <p>データの置き場所を変えずに、提案・要約・入力補助などを小さく試せます。<br>お気軽にご相談ください。</p>
+    <div class="cta-btns">
+      <a href="index.html" class="cta-btn">← 一覧に戻る</a>
+      <a href="crm-initial-build.html" class="cta-btn outline">☁️ クラウドCRM 初期構築を見る →</a>
+    </div>
+  </div>
+
+  <div class="trademark-note">
+    <p>kintoneはサイボウズ株式会社の登録商標です。その他の製品名・サービス名は各社の商標または登録商標です。本ページは各社との提携・認定関係を示すものではありません。</p>
+  </div>
+
+  <div class="back-link">
+    <a href="index.html">← AI業務効率化 実績一覧に戻る</a>
+  </div>
+
+</div>
+
+<!-- ライトボックス -->
+<div id="lightbox">
+  <span id="lightbox-close">✕</span>
+  <img id="lightbox-img" src="" alt="">
+</div>
+
+<script>
+(function() {
+  const lb = document.getElementById('lightbox');
+  const lbImg = document.getElementById('lightbox-img');
+  const lbClose = document.getElementById('lightbox-close');
+
+  document.querySelectorAll('.sample-card img').forEach(function(img) {
+    img.addEventListener('click', function() {
+      lbImg.src = img.src;
+      lbImg.alt = img.alt;
+      lb.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    });
+  });
+
+  function close() {
+    lb.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  lb.addEventListener('click', function(e) { if (e.target === lb) close(); });
+  lbClose.addEventListener('click', close);
+  document.addEventListener('keydown', function(e) { if (e.key === 'Escape') close(); });
+})();
+</script>
+</body>
+</html>
